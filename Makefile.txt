@@ -1,0 +1,68 @@
+CC = gcc
+
+DEBUG_FLAGS = -g -Wall
+RELEASE_FLAGS = -O2 -Wall
+
+CFLAGS = $(DEBUG_FLAGS)
+
+SRC_DIR = src
+INC_DIR = include
+BUILD_DIR = build
+BIN_DIR = bin
+
+SOURCES = $(wildcard $(SRC_DIR)/*.c)
+
+UTIL_OBJ = $(BUILD_DIR)/utils.o
+
+TOOLS = myls mycat mycp
+
+TARGETS = $(patsubst %, $(BIN_DIR)/%, $(TOOLS))
+
+DEPFILES = $(wildcard $(BUILD_DIR)/*.d)
+
+.PHONY: all clean install uninstall debug release package
+
+all: $(TARGETS)
+
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)
+
+$(BIN_DIR):
+	mkdir -p $(BIN_DIR)
+
+$(BIN_DIR)/myls: $(BUILD_DIR)/myls.o
+	$(CC) $^ -o $@
+
+$(BIN_DIR)/mycat: $(BUILD_DIR)/mycat.o
+	$(CC) $^ -o $@
+
+$(BIN_DIR)/mycp: $(BUILD_DIR)/mycp.o
+	$(CC) $^ -o $@
+
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c | $(BUILD_DIR) $(BIN_DIR)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -MMD -MP -c $< -o $@
+
+install: all
+	mkdir -p $(BIN_DIR)/installed
+	cp $(TARGETS) $(BIN_DIR)/installed/
+
+uninstall:
+	rm -rf $(BIN_DIR)/installed
+
+clean:
+	rm -rf $(BUILD_DIR)/*.o
+	rm -rf $(BUILD_DIR)/*.d
+	rm -rf $(BIN_DIR)/myls
+	rm -rf $(BIN_DIR)/mycat
+	rm -rf $(BIN_DIR)/mycp
+
+debug:
+	$(MAKE) CFLAGS="$(DEBUG_FLAGS)"
+
+release:
+	$(MAKE) CFLAGS="$(RELEASE_FLAGS)"
+
+package:
+	tar -czf linux_tools.tar.gz *
+
+-include $(DEPFILES)
